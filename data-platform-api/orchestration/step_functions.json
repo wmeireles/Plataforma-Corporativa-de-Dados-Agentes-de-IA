@@ -1,0 +1,130 @@
+{
+  "Comment": "Orquestração de Pipeline de Dados + Agentes IA",
+  "StartAt": "DataIngestion",
+  "States": {
+    "DataIngestion": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "data-ingestion-lambda",
+        "Payload.$": "$"
+      },
+      "Next": "DataValidation",
+      "Retry": [
+        {
+          "ErrorEquals": ["States.TaskFailed"],
+          "IntervalSeconds": 30,
+          "MaxAttempts": 3,
+          "BackoffRate": 2.0
+        }
+      ]
+    },
+    "DataValidation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "data-validation-job",
+        "Arguments": {
+          "--input-path.$": "$.output.s3_path",
+          "--validation-rules.$": "$.validation_config"
+        }
+      },
+      "Next": "QualityCheck",
+      "Catch": [
+        {
+          "ErrorEquals": ["States.ALL"],
+          "Next": "NotifyFailure"
+        }
+      ]
+    },
+    "QualityCheck": {
+      "Type": "Parallel",
+      "Branches": [
+        {
+          "StartAt": "DataQualityAgent",
+          "States": {
+            "DataQualityAgent": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "data-quality-agent",
+                "Payload": {
+                  "dataset_path.$": "$.JobRunState.Arguments.--input-path",
+                  "agent_type": "data_quality"
+                }
+              },
+              "End": true
+            }
+          }
+        },
+        {
+          "StartAt": "GovernanceAgent",
+          "States": {
+            "GovernanceAgent": {
+              "Type": "Task",
+              "Resource": "arn:aws:states:::lambda:invoke",
+              "Parameters": {
+                "FunctionName": "governance-agent",
+                "Payload": {
+                  "dataset_path.$": "$.JobRunState.Arguments.--input-path",
+                  "agent_type": "governance"
+                }
+              },
+              "End": true
+            }
+          }
+        }
+      ],
+      "Next": "EvaluateResults"
+    },
+    "EvaluateResults": {
+      "Type": "Choice",
+      "Choices": [
+        {
+          "Variable": "$[0].quality_score",
+          "NumericGreaterThan": 0.8,
+          "Next": "ProcessToGold"
+        }
+      ],
+      "Default": "DataRemediation"
+    },
+    "ProcessToGold": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::glue:startJobRun.sync",
+      "Parameters": {
+        "JobName": "silver-to-gold-transformation",
+        "Arguments": {
+          "--input-path.$": "$[0].dataset_path"
+        }
+      },
+      "Next": "NotifySuccess"
+    },
+    "DataRemediation": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::lambda:invoke",
+      "Parameters": {
+        "FunctionName": "data-remediation-lambda",
+        "Payload.$": "$"
+      },
+      "Next": "QualityCheck"
+    },
+    "NotifySuccess": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:region:account:data-pipeline-success",
+        "Message.$": "$.output"
+      },
+      "End": true
+    },
+    "NotifyFailure": {
+      "Type": "Task",
+      "Resource": "arn:aws:states:::sns:publish",
+      "Parameters": {
+        "TopicArn": "arn:aws:sns:region:account:data-pipeline-failure",
+        "Message.$": "$.Error"
+      },
+      "End": true
+    }
+  }
+}
