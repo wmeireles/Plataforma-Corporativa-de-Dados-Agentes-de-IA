@@ -12,34 +12,20 @@ Esta plataforma oferece uma solução enterprise completa para:
 ## 📁 Estrutura do Projeto
 
 ```
-data-platform-api/
+data-platform/
 ├── agents/                     # Agentes de IA
-│   ├── base_agent.py          # Classe base para agentes
-│   ├── data_quality_agent.py  # Agente de qualidade de dados
-│   ├── governance_agent.py    # Agente de governança
-│   └── business_agent.py      # Agente analista de negócio
-├── api/                       # APIs FastAPI
-│   ├── main.py               # Aplicação principal
-│   ├── routers/              # Rotas organizadas por domínio
-│   ├── models/               # Modelos Pydantic
-│   └── middleware/           # Middlewares customizados
-├── infrastructure/           # Infraestrutura como código
-│   ├── main.tf              # Recursos AWS principais
-│   ├── variables.tf         # Variáveis Terraform
-│   └── outputs.tf           # Outputs Terraform
-├── orchestration/           # Orquestração de pipelines
-│   ├── step_functions.json  # Definições Step Functions
-│   └── airflow_dags/        # DAGs do Airflow
-├── monitoring/              # Observabilidade
-│   ├── cloudwatch_dashboards.py
-│   └── custom_metrics.py
-├── scripts/                 # Scripts utilitários
-│   ├── data_migration/      # Scripts de migração
-│   └── deployment/          # Scripts de deploy
-└── docs/                    # Documentação técnica
-    ├── architecture.md      # Documentação da arquitetura
-    ├── api_reference.md     # Referência da API
-    └── deployment_guide.md  # Guia de deployment
+│   └── base_agent.py          # Classe base e agentes implementados
+├── infrastructure/            # Infraestrutura como código
+│   └── main.tf               # Recursos AWS principais
+├── orchestration/            # Orquestração de pipelines
+│   └── step_functions.json  # Definições Step Functions
+├── monitoring/               # Observabilidade
+│   └── cloudwatch_dashboards.py
+├── main.py                   # API FastAPI principal
+├── requirements.txt          # Dependências Python
+├── Dockerfile               # Container da aplicação
+├── README.md                # Documentação do projeto
+└── .gitignore              # Arquivos ignorados pelo Git
 ```
 
 ## 🚀 Componentes Principais
